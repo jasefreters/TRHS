@@ -173,11 +173,17 @@
   const teacherTicks = s => ["group", "one_to_one"].includes(s.kind) || RP.isCustom(s);
   const individualsOn = (v, day) => v.sessions.filter(s => s.day === day && (s.kind === "one_to_one" || RP.isLedModule(s))).sort(RP.bySchedule(v.times));
 
-  // Individual sessions in the same slot today as another student's: the teacher can't do both.
+  // Individual sessions that overlap another student's today, by the clock: the teacher can't do both.
+  const minutesOf = (v, s) => { const t = s.slot !== RP.ONE_TO_ONE_SLOT && RP.slotTimes(s.slot, ttOf(v, s.day)); return t ? { from: RP.toMinutes(t.start), to: RP.toMinutes(t.end) } : null; };
   function clashes(v) {
     const out = {};
-    individualsOn(v, v.current_day).filter(s => s.slot !== RP.ONE_TO_ONE_SLOT).forEach(s => {
-      const others = visits.filter(o => o.id !== v.id && !o.paused && o.kind !== "followup").filter(o => { const x = at(o, o.current_day, s.slot); return x && x.kind === "one_to_one"; });
+    individualsOn(v, v.current_day).forEach(s => {
+      const mine = minutesOf(v, s);
+      if (!mine) return;
+      const others = visits.filter(o => o.id !== v.id && !o.paused && o.kind !== "followup").filter(o => o.sessions.some(x => {
+        const t = x.day === o.current_day && x.kind === "one_to_one" && minutesOf(o, x);
+        return t && t.from < mine.to && mine.from < t.to;
+      }));
       if (others.length) out[s.slot] = others.map(o => RP.formatCode(o.student.code));
     });
     return out;
@@ -1286,20 +1292,40 @@
   function renderRunsheet(date, staff) {
     const progs = visits.filter(v => v.kind !== "followup");
     const isToday = date === todayIso();
-    // A student's sessions in a row of the normal timetable: that session, plus any sessions staff
-    // added to their day that start during it.
-    const cell = (v, slot) => {
-      if (v.paused) return `<td class="muted">Paused</td>`;
-      const tt = ttOf(v, v.current_day), usual = RP.slotTimes(slot);
-      const inRow = x => { const t = RP.slotTimes(x.slot, tt); return t && RP.toMinutes(t.start) >= RP.toMinutes(usual.start) && RP.toMinutes(t.start) < RP.toMinutes(usual.end); };
-      const xs = sessionsFor(v, v.current_day).filter(x => x.slot === slot || (x.slot >= RP.FIRST_ADDED_SLOT && inRow(x)));
-      if (!xs.length) return "<td></td>";
-      return `<td class="rs-${xs[0].kind}">${xs.map(x => {
-        const own = RP.slotTimes(x.slot, tt);
-        const moved = own && (xs.length > 1 || own.start !== usual.start) ? `<span class="muted">${RP.formatTime(own.start)}</span> ` : "";
-        return moved + h(x.kind === "one_to_one" ? ledTitle(x) : titleOf(x));
-      }).join("<br>")}</td>`;
+    // One row per period of the normal timetable, plus the breaks. Each half of a period keeps its own staff box.
+    const rows = [];
+    RP.TIMETABLE.forEach(t => {
+      const last = rows[rows.length - 1];
+      if (t.slot && last && last.period === t.period) { last.end = t.end; last.halves.push(t); }
+      else rows.push({ name: t.brk || t.period, period: t.period, brk: !!t.brk, start: t.start, end: t.end, halves: t.slot ? [t] : [] });
+    });
+    const min = RP.toMinutes;
+    // Where each student's sessions go: the row they start in, by the clock. One that runs past the end of its
+    // row stretches down over the rows it covers, unless something else starts there.
+    const columns = progs.map(v => {
+      const cells = rows.map(() => []), tt = ttOf(v, v.current_day);
+      if (!v.paused) sessionsFor(v, v.current_day).forEach(x => {
+        const t = x.slot !== RP.ONE_TO_ONE_SLOT && RP.slotTimes(x.slot, tt);
+        if (!t) return;
+        let i = rows.findIndex(r => min(t.start) < min(r.end));
+        if (i < 0) i = rows.length - 1;
+        cells[i].push({ x, t });
+      });
+      const span = rows.map(() => 1);
+      cells.forEach((xs, i) => {
+        if (!xs.length) return;
+        const end = Math.max(...xs.map(c => min(c.t.end)));
+        for (let j = i + 1; j < rows.length && !cells[j].length && end > min(rows[j].start); j++) { span[i]++; span[j] = 0; }
+      });
+      return { v, cells, span };
+    });
+    const cell = (col, i) => {
+      if (col.v.paused) return i ? "" : `<td class="muted" rowspan="${rows.length}">Paused</td>`;
+      if (!col.span[i]) return "";
+      const long = c => min(c.t.end) > min(rows[i].end);
+      return `<td${col.span[i] > 1 ? ` rowspan="${col.span[i]}"` : ""}>${col.cells[i].map(c => `<div class="rs-item rs-${c.x.kind}"><span class="rs-at">${RP.formatTime(c.t.start)}${long(c) ? "–" + RP.formatTime(c.t.end) : ""}</span> ${h(c.x.kind === "one_to_one" ? ledTitle(c.x) : titleOf(c.x))}</div>`).join("")}</td>`;
     };
+    const staffBox = t => `<div class="rs-half"><span class="rs-at">${RP.formatTime(t.start)}</span> <input class="rs-staff" data-staff="${t.slot}" value="${h(staff[t.slot] || "")}" maxlength="80" placeholder="Staff member" aria-label="Staff for ${RP.formatTime(t.start)}"><span class="print-only">${h(staff[t.slot] || "")}</span></div>`;
     app().innerHTML = `
       <div class="page wide runsheet-page">
         <div class="page-head">
@@ -1313,11 +1339,8 @@
         ${api.needsUpdate ? `<div class="card warn-card"><p>Staffing can't be saved until <code>supabase/update-2.sql</code> has been run in Supabase.</p></div>` : ""}
         <div class="table-wrap"><table class="records runsheet">
           <thead><tr><th>Time</th><th>Staff</th>${progs.map(v => `<th>${h(RP.formatCode(v.student.code))}<br><span class="muted">Day ${v.current_day}</span></th>`).join("")}</tr></thead>
-          <tbody>${RP.TIMETABLE.map(t => t.brk
-            ? `<tr class="rs-break"><td>${RP.formatTime(t.start)}</td><td colspan="${progs.length + 1}">${h(t.brk)}</td></tr>`
-            : `<tr><td class="rs-time">${RP.formatTime(t.start)}–${RP.formatTime(t.end)}</td>
-                <td><input class="rs-staff" data-staff="${t.slot}" value="${h(staff[t.slot] || "")}" maxlength="80" placeholder="Staff member" aria-label="Staff for ${RP.formatTime(t.start)}"><span class="print-only">${h(staff[t.slot] || "")}</span></td>
-                ${progs.map(v => cell(v, t.slot)).join("")}</tr>`).join("")}</tbody>
+          <tbody>${rows.map((r, i) => `<tr${r.brk ? ` class="rs-break"` : ""}><td class="rs-time">${h(r.name)}<br><span>${RP.formatTime(r.start)}–${RP.formatTime(r.end)}</span></td>
+                <td>${r.halves.map(staffBox).join("")}</td>${columns.map(c => cell(c, i)).join("")}</tr>`).join("")}</tbody>
         </table></div>
         ${progs.length ? "" : `<p class="muted">No students in the program right now.</p>`}
         ${isToday ? "" : `<p class="muted">Showing ${RP.formatDate(date)}. Student plans are shown as they are today.</p>`}
@@ -1839,6 +1862,10 @@
     const notes = [];
     const clash = v.active ? clashes(v) : {};
     Object.keys(clash).forEach(slot => notes.push(`Today's teacher-led session at ${RP.formatTime(RP.slotTimes(Number(slot), ttOf(v, v.current_day)).start)} clashes with ${clash[slot].join(", ")}. You can only be with one student at a time.`));
+    [1, 2].forEach(day => individualsOn(v, day).forEach(s => {
+      const t = minutesOf(v, s);
+      if (t && t.to - t.from < 15) notes.push(`Day ${day}: "${titleOf(s)}" is only ${t.to - t.from} minutes long.`);
+    }));
     [1, 2].forEach(day => missingIndividual(v, day).forEach(x => notes.push(`Day ${day} doesn't have the teacher-led "${x.title}" session yet. Drag it into an empty session.`)));
     return notes.length ? `<div class="card warn-card">${notes.map(n => `<p>⚠ ${h(n)}</p>`).join("")}</div>` : "";
   }

@@ -533,6 +533,14 @@ img[src$="sunburst.svg"], .sunburst-soft { opacity: .18; }
 .runsheet td, .runsheet th { font-size: .88rem; vertical-align: top; }
 .runsheet .rs-time { white-space: nowrap; font-weight: 600; }
 .runsheet .rs-break td { background: var(--bg); color: var(--muted); font-weight: 600; }
+.runsheet td { border-left: 1px solid var(--line); }
+.runsheet .rs-time span { font-weight: 400; color: var(--muted); }
+.runsheet .rs-item { padding: .35em .5em; border-radius: 6px; margin-bottom: .3em; min-width: 9em; }
+.runsheet .rs-item:last-child, .runsheet .rs-half:last-child { margin-bottom: 0; }
+.runsheet .rs-at { font-weight: 700; white-space: nowrap; }
+.runsheet .rs-half { display: flex; align-items: center; gap: .5em; margin-bottom: .3em; }
+.runsheet .rs-half .rs-at { min-width: 2.9em; }
+.runsheet .rs-independent, .runsheet .rs-free { background: var(--bg); }
 .runsheet .rs-group { background: var(--maroon-soft); }
 .runsheet .rs-one_to_one { background: #fff3d6; font-weight: 700; }
 .runsheet .rs-intro, .runsheet .rs-debrief { background: var(--blue-soft); }
@@ -749,9 +757,10 @@ dialog::backdrop { background: rgba(22, 27, 59, .45); }
   .runsheet-page .table-wrap { overflow: visible !important; box-shadow: none; }
   .runsheet { width: 100%; table-layout: fixed; border-collapse: collapse; }
   .runsheet th, .runsheet td { font-size: 8pt !important; padding: 1.2mm 1.5mm !important; line-height: 1.2; border: 0.5pt solid #bbb; }
-  .runsheet th:first-child, .runsheet td:first-child { width: 22mm; }
-  .runsheet th:nth-child(2), .runsheet td:nth-child(2) { width: 30mm; }
+  .runsheet th:first-child { width: 22mm; }
+  .runsheet th:nth-child(2) { width: 34mm; }
   .runsheet tr { break-inside: avoid; }
+  .runsheet .rs-item { min-width: 0; padding: .6mm 1mm; margin-bottom: .6mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .runsheet thead { display: table-header-group; }
   .runsheet-page > .muted { display: none; }
   .runsheet-page { page: landscape; }
@@ -814,3 +823,7 @@ dialog::backdrop { background: rgba(22, 27, 59, .45); }
 .dot { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; vertical-align: -1px; }
 .rating-dots { color: var(--royal); letter-spacing: 1px; }
 .survey-answers td:first-child { width: 65%; }
+
+/* Login and code pages on a phone: let the card and its boxes shrink to the screen. */
+.entry { grid-template-columns: minmax(0, 1fr); }
+.entry-card input { width: 100%; min-width: 0; }
