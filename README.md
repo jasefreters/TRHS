@@ -53,8 +53,8 @@ Every session ends with a school bell or in the middle of a period. To change a 
 | --- | --- | --- |
 | 8:50 | T-RED Values | Student Code of Conduct |
 | 9:55 | RIOT | RIOT |
-| 11:23 | Wellbeing | Classroom Expectations |
-| 12:26 | Chain Analysis | Self-Regulation |
+| 11:27 | Wellbeing | Classroom Expectations |
+| 12:30 | Chain Analysis | Self-Regulation |
 
 Run sheets and projector slides for each are on the dashboard's **Session guides** page, with the lesson routine and written **movement breaks** to pull out when students need one. Wellbeing and Self-Regulation are still outlines.
 
@@ -146,6 +146,10 @@ Modules are kept to about 20 minutes. Pages marked `extra: true` are skipped unl
 
 Updating the site: commit to `main`, and bump the `?v=` number on the script and stylesheet tags in both HTML files so browsers load the new files straight away.
 
+## Tests
+
+`node --test tests/*.test.js` (Node 22 and Playwright with Chromium) works through a day in demo mode. For what to do when something goes wrong on the day, see [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
+
 ## Trying it out
 
 Open the site with `?demo=1` on the end (for example `teacher.html?demo=1`) to use a pretend database that lives only in that browser. Any email and password log in. `?demo=0` turns it off. Add `&time=10:00` to see the day as it looks at a different time.
@@ -168,9 +172,9 @@ Open the site with `?demo=1` on the end (for example `teacher.html?demo=1`) to u
 4. Put the project URL and publishable key in `js/config.js`.
 5. In GitHub, go to **Settings → Pages**, set **Source** to *Deploy from a branch*, choose `main` and `/ (root)`, and save.
 
-**Database updates:** if your database was set up before staffing, pause and follow-up surveys were added, run [`supabase/update-2.sql`](supabase/update-2.sql) once in a new SQL Editor query, then [`supabase/update-3.sql`](supabase/update-3.sql) (changing session times, and RIOT worksheets on laptops). The dashboard shows a reminder until they're done.
+**Database updates:** if your database was set up before staffing, pause and follow-up surveys were added, run [`supabase/update-2.sql`](supabase/update-2.sql) once in a new SQL Editor query, then [`supabase/update-3.sql`](supabase/update-3.sql) (changing session times, and RIOT worksheets on laptops). Run them in that order, and don't run update-2 again after update-3: it would undo part of it. The dashboard shows a reminder until they're done.
 
-**Adding a teacher:** create them under **Authentication → Users** (email, password, Auto confirm), then paste [`supabase/add-staff.sql`](supabase/add-staff.sql) into a new SQL Editor query, put in their email and run it. Each teacher logs in with their own email; logging out on one computer doesn't affect others.
+**Adding a teacher:** create them under **Authentication → Users** (email, password, Auto confirm), then paste [`supabase/add-staff.sql`](supabase/add-staff.sql) into a new SQL Editor query, replace **both** made-up emails with real ones (delete the second line if you're adding one person) and run it. Each teacher logs in with their own email; logging out on one computer doesn't affect others.
 
 ## Seeing answers
 

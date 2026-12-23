@@ -36,3 +36,6 @@ Static site on GitHub Pages (`main`, root) with a Supabase database. Plain HTML/
 - The run sheet prints on one landscape A4 page.
 - Changes to the database go in a new SQL file under `supabase/` (e.g. `update-3.sql`) for staff to run in the SQL Editor; keep `schema.sql` as the full current setup. The site must keep working before an update is run (see `withV2` in `js/api.js`).
 - Publishing: commit to `main` on `jasefreters/TRHS`. Bump the `?v=` number on every script and stylesheet tag in `index.html` and `teacher.html` so browsers load the new files straight away.
+
+- `node --test tests/*.test.js` runs both sites in demo mode: the dashboard pages, a student's code, every module's answers and the run sheet. One test is marked `todo`: a session whose time was moved shows in the wrong run sheet row. Remove the mark when that's fixed.
+- `docs/RUNBOOK.md` is the staff guide for the day: opening up, and what to do when something doesn't work. Update it when a button or step it names changes.
