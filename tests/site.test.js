@@ -2,6 +2,7 @@
 // Run: node --test tests/*.test.js   (needs Node 22 and Playwright with Chromium; under a minute)
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const ROOT = 'file://' + path.join(__dirname, '..');
@@ -132,6 +133,18 @@ test('clash warnings go by the clock, not the session number', async () => {
   await lead(b.id, 8); // 11:59 for both
   assert.ok(await warnings() >= 2);
   assert.deepStrictEqual(t.errors, []);
+  await ctx.close();
+});
+
+test('staff can open the full Year 7 booklet from Session guides, and the student site has no link to it', async () => {
+  const { ctx, t } = await newDay();
+  await t.click('#nav [data-nav="guides"]');
+  const href = await t.getAttribute('a:has-text("Year 7 booklet with Drama answers")', 'href');
+  const file = fs.readFileSync(path.join(__dirname, '..', decodeURIComponent(href)));
+  assert.strictEqual(file.subarray(0, 5).toString(), '%PDF-');
+  for (const f of ['index.html', 'js/student.js', 'js/player.js', 'js/modules/suspension-booklet.js']) {
+    assert.ok(!fs.readFileSync(path.join(__dirname, '..', f), 'utf8').includes(href), f);
+  }
   await ctx.close();
 });
 

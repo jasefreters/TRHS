@@ -1604,7 +1604,8 @@
         ${ledModules().map(m => guide(m.title, `<span class="tag">Either day</span> <span class="tag">on the student's laptop</span>`, m.about, m.guide, `<button class="btn small" data-preview="${h(m.id)}">Preview the module</button>`)).join("")}
         <h2 class="section-title">Independent modules</h2>
         <div class="card"><p>Students do these on the laptop. Click one to see every page and question, with the answers.</p>
-          <div class="module-list">${electives().map(m => `<button class="btn small" data-preview="${h(m.id)}">${m.icon ? m.icon + " " : ""}${h(m.title)}</button>`).join("")}</div></div>
+          <div class="module-list">${electives().map(m => `<button class="btn small" data-preview="${h(m.id)}">${m.icon ? m.icon + " " : ""}${h(m.title)}</button>`).join("")}
+            <a class="btn small" href="Suspension%20Booklet-%20Year%207%20(1).pdf" target="_blank" rel="noopener">Year 7 booklet with Drama answers (PDF)</a></div></div>
         <h2 class="section-title">Movement breaks</h2>
         <div class="card"><p>Every group module has a brain break built in. Use these when students need a break at other times.</p></div>
         ${RP.GROUP_SESSIONS.filter(g => g.movement).map(g => guide(g.title.replace(/^Movement:\s*/, ""), "", "", g.guide)).join("")}
