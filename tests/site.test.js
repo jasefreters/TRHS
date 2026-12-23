@@ -142,6 +142,7 @@ test('the login and code pages fit a phone', async () => {
     const p = await open(ctx, f);
     await p.waitForSelector('.entry-card');
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), f);
+    if (f === 'index.html') { await p.fill('.code-input', 'WWWW-WWWW'); assert.ok(await p.$eval('.code-input', (i) => i.scrollWidth <= i.clientWidth), 'the whole code shows'); }
   }
   await ctx.close();
 });

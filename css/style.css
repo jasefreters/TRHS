@@ -827,3 +827,4 @@ dialog::backdrop { background: rgba(22, 27, 59, .45); }
 /* Login and code pages on a phone: let the card and its boxes shrink to the screen. */
 .entry { grid-template-columns: minmax(0, 1fr); }
 .entry-card input { width: 100%; min-width: 0; }
+@media (max-width: 480px) { .entry-card { padding: 1.6rem 1.2rem; } .entry-card .code-input { font-size: min(2rem, 7.2vw); letter-spacing: .1em; padding: .55em .2em; } }
